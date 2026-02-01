@@ -40,6 +40,7 @@ LOCAL_APPS = [
     "rest_framework_simplejwt.token_blacklist",
     'django_filters',
     'apps.users',
+    'apps.products'
    
 ]
 
@@ -184,6 +185,13 @@ REST_FRAMEWORK = {
         # "login_sustained":"10/hour",
         "user_profile":"10/minute",
         "resto_details":"8/minute",
+        # Product endpoints
+        "products":"100/hour",
+        "product_category":"50/hour",
+        "product_brand":"50/hour",
+        "product_unit":"50/hour",
+        "stock_management":"30/hour",
+        "stock_history":"50/hour",
     },
 }
 
