@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
+import { useTopbar } from '../components/TopbarContext.jsx'
 import ActivityList from '../components/ActivityList.jsx'
 import ChartCard from '../components/ChartCard.jsx'
 import InventoryTable from '../components/InventoryTable.jsx'
@@ -19,6 +20,7 @@ import {
 function Dashboard() {
   const navigate = useNavigate()
   const dispatch = useDispatch()
+  const { setConfig } = useTopbar()
   const { stats, inventoryValue, inventoryStatus, recentActivity, lowStockAlerts, loading } =
     useSelector((state) => state.dashboard)
 
@@ -29,6 +31,13 @@ function Dashboard() {
     dispatch(fetchRecentActivity())
     dispatch(fetchLowStockAlerts())
   }, [dispatch])
+
+  useEffect(() => {
+    setConfig({
+      eyebrow: 'Inventory Overview',
+      title: 'Dashboard',
+    })
+  }, [setConfig])
 
   const handleQuickActions = {
     addProduct: () => navigate('/products'),
@@ -112,15 +121,6 @@ function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
-            Inventory Overview
-          </p>
-          <h1 className="text-2xl font-semibold text-slate-900">Dashboard</h1>
-        </div>
-      </header>
-
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {displayStats.map((stat) => (
           <StatCard key={stat.title} {...stat} />

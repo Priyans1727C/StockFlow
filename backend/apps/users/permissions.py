@@ -5,7 +5,7 @@ class IsStaffOrReadOnly(BasePermission):
     def has_permission(self, request, view):
         if request.method in SAFE_METHODS:
             return True
-        return request.user.is_authenticated and request.user.role == "STAFF"
+        return request.user.is_authenticated and request.user.role in ["STAFF", "ADMIN"]
     
 class IsUser(BasePermission):
     def has_permission(self, request, view):

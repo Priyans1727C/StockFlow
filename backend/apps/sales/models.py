@@ -35,6 +35,20 @@ class Sale(models.Model):
         blank=True,
         db_index=True
     )
+    
+    so_number = models.CharField(
+        max_length=50,
+        blank=True,
+        db_index=True,
+        help_text="Sales Order Number"
+    )
+    
+    customer_name = models.CharField(
+        max_length=200,
+        blank=True,
+        db_index=True,
+        help_text="Customer name for sales order"
+    )
 
     user = models.ForeignKey(
         User,
@@ -82,6 +96,12 @@ class Sale(models.Model):
         default='PAID',
         db_index=True
     )
+    
+    sale_date = models.DateField(default=timezone.now, db_index=True)
+    delivery_date = models.DateField(null=True, blank=True)
+    payment_terms = models.CharField(max_length=50, blank=True, default="Net 30")
+    shipping_address = models.TextField(blank=True)
+    notes = models.TextField(blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     updated_at = models.DateTimeField(auto_now=True)

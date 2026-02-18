@@ -1,9 +1,10 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import SectionCard from '../components/SectionCard.jsx'
 import { fetchPurchases, fetchPurchaseStats, createPurchase, updatePurchase, deletePurchase } from '../store/slices/purchasesSlice'
 import { fetchSuppliers } from '../store/slices/suppliersSlice'
 import { fetchProducts } from '../store/slices/productsSlice'
+import { useTopbar } from '../components/TopbarContext.jsx'
 
 const statusStyles = {
   PAID: 'bg-emerald-100 text-emerald-700',
@@ -14,6 +15,7 @@ const statusStyles = {
 
 function Purchases() {
   const dispatch = useDispatch()
+  const { setConfig } = useTopbar()
   const { items: purchases, stats, loading } = useSelector((state) => state.purchases)
   const { items: suppliers } = useSelector((state) => state.suppliers)
   const { items: products } = useSelector((state) => state.products)
@@ -44,7 +46,7 @@ function Purchases() {
     dispatch(fetchProducts())
   }, [dispatch])
 
-  const handleOpenModal = (purchase = null) => {
+  const handleOpenModal = useCallback((purchase = null) => {
     if (purchase) {
       setEditingId(purchase.id)
       setFormData({
@@ -86,9 +88,9 @@ function Purchases() {
       })
     }
     setShowModal(true)
-  }
+  }, [])
 
-  const handleCloseModal = () => {
+  const handleCloseModal = useCallback(() => {
     setShowModal(false)
     setEditingId(null)
     setFormData({
@@ -105,7 +107,28 @@ function Purchases() {
         },
       ],
     })
-  }
+  }, [])
+
+  const topbarConfig = useMemo(
+    () => ({
+      eyebrow: 'Procurement Management',
+      title: 'Purchases',
+      actions: (
+        <button
+          type="button"
+          onClick={() => handleOpenModal()}
+          className="rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-slate-800"
+        >
+          Create Purchase Order
+        </button>
+      ),
+    }),
+    [handleOpenModal]
+  )
+
+  useEffect(() => {
+    setConfig(topbarConfig)
+  }, [setConfig, topbarConfig])
 
   const handleAddItem = () => {
     setFormData((prev) => ({
@@ -191,22 +214,6 @@ function Purchases() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
-            Procurement Management
-          </p>
-          <h1 className="text-2xl font-semibold text-slate-900">Purchases</h1>
-        </div>
-        <button
-          type="button"
-          onClick={() => setShowModal(true)}
-          className="rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-slate-800"
-        >
-          Create Purchase Order
-        </button>
-      </header>
-
       <div className="grid gap-4 sm:grid-cols-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
           <p className="text-sm font-medium text-slate-500">This Month</p>

@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useState, useCallback, useMemo, useEffect } from 'react'
 import SectionCard from '../components/SectionCard.jsx'
+import { useTopbar } from '../components/TopbarContext.jsx'
 
 const usersData = [
   {
@@ -47,9 +48,35 @@ const roleStyles = {
 }
 
 function Users() {
+  const { setConfig } = useTopbar()
   const [showModal, setShowModal] = useState(false)
   const [filter, setFilter] = useState('all')
   const [searchTerm, setSearchTerm] = useState('')
+
+  const handleOpenModal = useCallback(() => {
+    setShowModal(true)
+  }, [])
+
+  const topbarConfig = useMemo(
+    () => ({
+      eyebrow: 'Access Control',
+      title: 'Users',
+      actions: (
+        <button
+          type="button"
+          onClick={handleOpenModal}
+          className="rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-slate-800"
+        >
+          Add User
+        </button>
+      ),
+    }),
+    [handleOpenModal]
+  )
+
+  useEffect(() => {
+    setConfig(topbarConfig)
+  }, [setConfig, topbarConfig])
 
   const filteredUsers = usersData.filter((user) => {
     const matchesFilter = filter === 'all' || user.role === filter
@@ -61,22 +88,6 @@ function Users() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
-            Access Control
-          </p>
-          <h1 className="text-2xl font-semibold text-slate-900">Users</h1>
-        </div>
-        <button
-          type="button"
-          onClick={() => setShowModal(true)}
-          className="rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-slate-800"
-        >
-          Add User
-        </button>
-      </header>
-
       <div className="grid gap-4 sm:grid-cols-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
           <p className="text-sm font-medium text-slate-500">Total Users</p>

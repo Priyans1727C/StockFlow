@@ -56,7 +56,7 @@ class SaleViewSet(viewsets.ModelViewSet):
         serializer.is_valid(raise_exception=True)
         
         try:
-            sale = serializer.save(user=request.user)
+            sale = serializer.save()
             output_serializer = SaleDetailSerializer(sale)
             return Response(output_serializer.data, status=status.HTTP_201_CREATED)
         except Exception as e:
@@ -104,6 +104,39 @@ class SaleViewSet(viewsets.ModelViewSet):
                 {"error": str(e)},
                 status=status.HTTP_400_BAD_REQUEST
             )
+
+    @action(detail=False, methods=['get'], throttle_scope="sales")
+    def stats(self, request):
+        """Get sales statistics for dashboard"""
+        from django.utils import timezone
+        from datetime import timedelta
+        
+        today = timezone.now()
+        month_start = today.replace(day=1)
+        
+        # This month's sales
+        this_month = Sale.objects.filter(
+            status='PAID',
+            created_at__gte=month_start
+        ).aggregate(total=Sum('total_amount', output_field=DecimalField()))['total'] or 0
+        
+        # Pending orders
+        pending_orders = Sale.objects.filter(status='PENDING').count()
+        
+        # Total orders
+        total_orders = Sale.objects.count()
+        
+        # Average order value
+        avg_order_value = Sale.objects.aggregate(
+            avg=Sum('total_amount', output_field=DecimalField()) / Sum(1, output_field=DecimalField())
+        )['avg'] or 0
+        
+        return Response({
+            'this_month': float(this_month),
+            'pending_orders': pending_orders,
+            'total_orders': total_orders,
+            'avg_order_value': float(avg_order_value),
+        })
 
     @action(detail=False, methods=['get'], throttle_scope="sales")
     def sales_summary(self, request):

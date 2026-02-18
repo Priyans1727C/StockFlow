@@ -1,0 +1,451 @@
+{
+  "users": [
+    {
+      "username": "admin_user",
+      "email": "admin@inventory.com",
+      "password": "AdminPass123!",
+      "first_name": "Admin",
+      "last_name": "User",
+      "is_staff": true,
+      "is_superuser": true,
+      "role": "ADMIN",
+      "profile": {
+        "phone": "+919876543210",
+        "address": "123 Business Park, Mumbai",
+        "image": null
+      }
+    },
+    {
+      "username": "staff_user",
+      "email": "staff@inventory.com",
+      "password": "StaffPass123!",
+      "first_name": "Staff",
+      "last_name": "Manager",
+      "is_staff": true,
+      "is_superuser": false,
+      "role": "STAFF",
+      "profile": {
+        "phone": "+919876543211",
+        "address": "456 Commercial St, Delhi",
+        "image": null
+      }
+    },
+    {
+      "username": "customer_user",
+      "email": "customer@inventory.com",
+      "password": "CustomerPass123!",
+      "first_name": "John",
+      "last_name": "Customer",
+      "is_staff": false,
+      "is_superuser": false,
+      "role": "CUSTOMER",
+      "profile": {
+        "phone": "+919876543212",
+        "address": "789 Retail Plaza, Bangalore",
+        "image": null
+      }
+    }
+  ],
+  "suppliers": [
+    {
+      "name": "TechSupply India Pvt Ltd",
+      "contact_person": "Rajesh Kumar",
+      "email": "rajesh@techsupply.com",
+      "phone": "+919876543220",
+      "website": "https://www.techsupply.com",
+      "address": "Plot 123, Industrial Area, Noida",
+      "city": "Noida",
+      "state": "Uttar Pradesh",
+      "country": "India",
+      "pincode": "201301",
+      "gst_no": "09AABCT1234H1Z0",
+      "pan_no": "AAAPN1234A",
+      "credit_days": 30,
+      "is_active": true,
+      "notes": "Primary electronics supplier"
+    },
+    {
+      "name": "Global Electronics Ltd",
+      "contact_person": "Priya Sharma",
+      "email": "priya@globalelec.com",
+      "phone": "+919876543221",
+      "website": "https://www.globalelectronics.com",
+      "address": "Sector 5, IT Park, Pune",
+      "city": "Pune",
+      "state": "Maharashtra",
+      "country": "India",
+      "pincode": "411016",
+      "gst_no": "27AABCN1234B1Z0",
+      "pan_no": "AAAPN1234B",
+      "credit_days": 45,
+      "is_active": true,
+      "notes": "Specialized in computer components"
+    },
+    {
+      "name": "Distributed Solutions Inc",
+      "contact_person": "Vikram Gupta",
+      "email": "vikram@distsolutions.com",
+      "phone": "+919876543222",
+      "website": "https://www.distsolutions.com",
+      "address": "123 Commercial Street, Chennai",
+      "city": "Chennai",
+      "state": "Tamil Nadu",
+      "country": "India",
+      "pincode": "600001",
+      "gst_no": "33AABCD1234C1Z0",
+      "pan_no": "AAAPN1234C",
+      "credit_days": 15,
+      "is_active": true,
+      "notes": "Fast delivery, reliable partner"
+    }
+  ],
+  "categories": [
+    {"name": "Computers", "description": "Desktop and Laptop computers"},
+    {"name": "Peripherals", "description": "Keyboards, mice, monitors"},
+    {"name": "Networking", "description": "Routers, switches, network devices"},
+    {"name": "Storage", "description": "Hard drives, SSDs, external storage"},
+    {"name": "Accessories", "description": "Cables, adapters, power supplies"}
+  ],
+  "brands": [
+    {"name": "Dell", "country": "USA"},
+    {"name": "HP", "country": "USA"},
+    {"name": "ASUS", "country": "Taiwan"},
+    {"name": "Samsung", "country": "South Korea"},
+    {"name": "Lenovo", "country": "China"},
+    {"name": "Netgear", "country": "USA"},
+    {"name": "LG", "country": "South Korea"},
+    {"name": "Corsair", "country": "USA"}
+  ],
+  "units": [
+    {"name": "Piece", "short_code": "pcs"},
+    {"name": "Box", "short_code": "box"},
+    {"name": "Carton", "short_code": "ctn"},
+    {"name": "Dozen", "short_code": "dz"},
+    {"name": "Kilogram", "short_code": "kg"}
+  ],
+  "products": [
+    {
+      "name": "Dell Inspiron 15",
+      "sku": "DI15-2026",
+      "category": "Computers",
+      "brand": "Dell",
+      "supplier": "TechSupply India Pvt Ltd",
+      "unit": "Piece",
+      "cost_price": 45000.00,
+      "selling_price": 54000.00,
+      "hsn_code": "8471.30",
+      "tax_rate": 18,
+      "is_active": true,
+      "stock": 10
+    },
+    {
+      "name": "HP Pavilion 14",
+      "sku": "HP14-2026",
+      "category": "Computers",
+      "brand": "HP",
+      "supplier": "Global Electronics Ltd",
+      "unit": "Piece",
+      "cost_price": 42000.00,
+      "selling_price": 50400.00,
+      "hsn_code": "8471.30",
+      "tax_rate": 18,
+      "is_active": true,
+      "stock": 15
+    },
+    {
+      "name": "ASUS ROG Gaming Laptop",
+      "sku": "ASUS-ROG-001",
+      "category": "Computers",
+      "brand": "ASUS",
+      "supplier": "Global Electronics Ltd",
+      "unit": "Piece",
+      "cost_price": 95000.00,
+      "selling_price": 114000.00,
+      "hsn_code": "8471.30",
+      "tax_rate": 18,
+      "is_active": true,
+      "stock": 5
+    },
+    {
+      "name": "Samsung 27 inch 4K Monitor",
+      "sku": "SAM-MON-27K",
+      "category": "Peripherals",
+      "brand": "Samsung",
+      "supplier": "Distributed Solutions Inc",
+      "unit": "Piece",
+      "cost_price": 28000.00,
+      "selling_price": 33600.00,
+      "hsn_code": "8528.72",
+      "tax_rate": 18,
+      "is_active": true,
+      "stock": 8
+    },
+    {
+      "name": "Lenovo ThinkPad E15",
+      "sku": "LENO-TP-E15",
+      "category": "Computers",
+      "brand": "Lenovo",
+      "supplier": "TechSupply India Pvt Ltd",
+      "unit": "Piece",
+      "cost_price": 52000.00,
+      "selling_price": 62400.00,
+      "hsn_code": "8471.30",
+      "tax_rate": 18,
+      "is_active": true,
+      "stock": 12
+    },
+    {
+      "name": "Netgear WiFi 6 Router",
+      "sku": "NET-WR6-001",
+      "category": "Networking",
+      "brand": "Netgear",
+      "supplier": "Global Electronics Ltd",
+      "unit": "Piece",
+      "cost_price": 8500.00,
+      "selling_price": 10200.00,
+      "hsn_code": "8517.62",
+      "tax_rate": 18,
+      "is_active": true,
+      "stock": 25
+    },
+    {
+      "name": "LG 24 inch FHD Monitor",
+      "sku": "LG-MON-24FH",
+      "category": "Peripherals",
+      "brand": "LG",
+      "supplier": "Distributed Solutions Inc",
+      "unit": "Piece",
+      "cost_price": 15000.00,
+      "selling_price": 18000.00,
+      "hsn_code": "8528.72",
+      "tax_rate": 18,
+      "is_active": true,
+      "stock": 20
+    },
+    {
+      "name": "Corsair Vengeance RGB Pro RAM 16GB",
+      "sku": "COR-RAM-16GB",
+      "category": "Storage",
+      "brand": "Corsair",
+      "supplier": "TechSupply India Pvt Ltd",
+      "unit": "Piece",
+      "cost_price": 5500.00,
+      "selling_price": 6600.00,
+      "hsn_code": "8473.30",
+      "tax_rate": 18,
+      "is_active": true,
+      "stock": 30
+    }
+  ],
+  "purchases": [
+    {
+      "reference_no": "PO-2026-JAN-28",
+      "supplier": "TechSupply India Pvt Ltd",
+      "purchase_date": "2026-01-28",
+      "status": "PAID",
+      "total_amount": 285000.00,
+      "notes": "Initial stock purchase",
+      "items": [
+        {
+          "product": "Dell Inspiron 15",
+          "quantity": 5,
+          "unit_cost": 45000.00
+        },
+        {
+          "product": "Corsair Vengeance RGB Pro RAM 16GB",
+          "quantity": 2,
+          "unit_cost": 5500.00
+        }
+      ]
+    },
+    {
+      "reference_no": "PO-2026-JAN-30",
+      "supplier": "Global Electronics Ltd",
+      "purchase_date": "2026-01-30",
+      "status": "PAID",
+      "total_amount": 512000.00,
+      "notes": "Mid-month replenishment",
+      "items": [
+        {
+          "product": "HP Pavilion 14",
+          "quantity": 8,
+          "unit_cost": 42000.00
+        },
+        {
+          "product": "ASUS ROG Gaming Laptop",
+          "quantity": 2,
+          "unit_cost": 95000.00
+        }
+      ]
+    },
+    {
+      "reference_no": "PO-2026-FEB-01",
+      "supplier": "Distributed Solutions Inc",
+      "purchase_date": "2026-02-01",
+      "status": "PAID",
+      "total_amount": 301100.00,
+      "notes": "Peripherals and monitors",
+      "items": [
+        {
+          "product": "Samsung 27 inch 4K Monitor",
+          "quantity": 5,
+          "unit_cost": 28000.00
+        },
+        {
+          "product": "LG 24 inch FHD Monitor",
+          "quantity": 7,
+          "unit_cost": 15000.00
+        }
+      ]
+    },
+    {
+      "reference_no": "PO-2026-FEB-02",
+      "supplier": "TechSupply India Pvt Ltd",
+      "purchase_date": "2026-02-02",
+      "status": "PAID",
+      "total_amount": 156000.00,
+      "notes": "Emergency stock top-up",
+      "items": [
+        {
+          "product": "Lenovo ThinkPad E15",
+          "quantity": 3,
+          "unit_cost": 52000.00
+        }
+      ]
+    },
+    {
+      "reference_no": "PO-2026-FEB-03",
+      "supplier": "Global Electronics Ltd",
+      "purchase_date": "2026-02-03",
+      "status": "PAID",
+      "total_amount": 229000.00,
+      "notes": "Networking equipment purchase",
+      "items": [
+        {
+          "product": "Netgear WiFi 6 Router",
+          "quantity": 20,
+          "unit_cost": 8500.00
+        },
+        {
+          "product": "ASUS ROG Gaming Laptop",
+          "quantity": 1,
+          "unit_cost": 95000.00
+        }
+      ]
+    }
+  ],
+  "sales": [
+    {
+      "reference_no": "SO-2026-JAN-29",
+      "customer_name": "ABC Corp Ltd",
+      "customer_email": "contact@abccorp.com",
+      "customer_phone": "+919988776655",
+      "sale_date": "2026-01-29",
+      "status": "PAID",
+      "total_amount": 108000.00,
+      "notes": "Bulk order for office setup",
+      "items": [
+        {
+          "product": "Dell Inspiron 15",
+          "quantity": 2,
+          "selling_price": 54000.00
+        }
+      ]
+    },
+    {
+      "reference_no": "SO-2026-JAN-31",
+      "customer_name": "TechStart India",
+      "customer_email": "sales@techstart.com",
+      "customer_phone": "+919988776656",
+      "sale_date": "2026-01-31",
+      "status": "PAID",
+      "total_amount": 147600.00,
+      "notes": "Bulk monitor order",
+      "items": [
+        {
+          "product": "Samsung 27 inch 4K Monitor",
+          "quantity": 3,
+          "selling_price": 33600.00
+        },
+        {
+          "product": "LG 24 inch FHD Monitor",
+          "quantity": 3,
+          "selling_price": 18000.00
+        }
+      ]
+    },
+    {
+      "reference_no": "SO-2026-FEB-01",
+      "customer_name": "Digital Solutions Pvt Ltd",
+      "customer_email": "purchase@digisol.in",
+      "customer_phone": "+919988776657",
+      "sale_date": "2026-02-01",
+      "status": "PAID",
+      "total_amount": 178800.00,
+      "notes": "High-end laptop purchase",
+      "items": [
+        {
+          "product": "ASUS ROG Gaming Laptop",
+          "quantity": 1,
+          "selling_price": 114000.00
+        },
+        {
+          "product": "Corsair Vengeance RGB Pro RAM 16GB",
+          "quantity": 13,
+          "selling_price": 6600.00
+        }
+      ]
+    },
+    {
+      "reference_no": "SO-2026-FEB-02",
+      "customer_name": "Enterprise Systems",
+      "customer_email": "orders@enterprise.com",
+      "customer_phone": "+919988776658",
+      "sale_date": "2026-02-02",
+      "status": "PAID",
+      "total_amount": 50400.00,
+      "notes": "Single laptop order",
+      "items": [
+        {
+          "product": "HP Pavilion 14",
+          "quantity": 1,
+          "selling_price": 50400.00
+        }
+      ]
+    },
+    {
+      "reference_no": "SO-2026-FEB-03",
+      "customer_name": "Smart Office Solutions",
+      "customer_email": "supply@smartoffice.com",
+      "customer_phone": "+919988776659",
+      "sale_date": "2026-02-03",
+      "status": "PAID",
+      "total_amount": 70200.00,
+      "notes": "Networking and accessories",
+      "items": [
+        {
+          "product": "Netgear WiFi 6 Router",
+          "quantity": 6,
+          "selling_price": 10200.00
+        }
+      ]
+    },
+    {
+      "reference_no": "SO-2026-FEB-04",
+      "customer_name": "Future Tech Inc",
+      "customer_email": "contact@futuretech.in",
+      "customer_phone": "+919988776660",
+      "sale_date": "2026-02-04",
+      "status": "PAID",
+      "total_amount": 162000.00,
+      "notes": "Bulk desktop order",
+      "items": [
+        {
+          "product": "Dell Inspiron 15",
+          "quantity": 3,
+          "selling_price": 54000.00
+        }
+      ]
+    }
+  ]
+}

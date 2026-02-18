@@ -87,9 +87,11 @@ export const authAPI = {
   login: (credentials) => api.post('/auth/login/', credentials),
   logout: () => api.post('/auth/logout/'),
   register: (data) => api.post('/auth/register/', data),
-  verifyEmail: (token) => api.post('/auth/verify-email/', { token }),
-  resetPassword: (email) => api.post('/auth/password-reset/', { email }),
+  verifyEmail: (uidb64, token) => api.get(`/auth/verify_email/${uidb64}/${token}/`),
+  forgotPassword: (data) => api.post('/auth/forgot-password/', data),
+  resetPassword: (uidb64, token, data) =>
+    api.post(`/auth/reset-password/${uidb64}/${token}/`, data),
   changePassword: (data) => api.post('/auth/change-password/', data),
-  getProfile: () => api.get('/auth/profile/'),
-  updateProfile: (data) => api.put('/auth/profile/', data),
+  getProfile: () => api.get('/auth/me/'),
+  updateProfile: (data) => api.put('/auth/me/', data),
 }

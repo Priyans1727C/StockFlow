@@ -1,20 +1,20 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import SectionCard from '../components/SectionCard.jsx'
+import { useTopbar } from '../components/TopbarContext.jsx'
 
 function Settings() {
+  const { setConfig } = useTopbar()
   const [activeTab, setActiveTab] = useState('general')
+
+  useEffect(() => {
+    setConfig({
+      eyebrow: 'System Configuration',
+      title: 'Settings',
+    })
+  }, [setConfig])
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
-            System Configuration
-          </p>
-          <h1 className="text-2xl font-semibold text-slate-900">Settings</h1>
-        </div>
-      </header>
-
       <div className="grid gap-6 lg:grid-cols-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-4">
           <nav className="space-y-1">

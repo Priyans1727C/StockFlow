@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import SectionCard from '../components/SectionCard.jsx'
+import { useTopbar } from '../components/TopbarContext.jsx'
 import {
   fetchProducts,
   createProduct,
@@ -89,6 +90,7 @@ const statusStyles = {
 
 function Products() {
   const dispatch = useDispatch()
+  const { setConfig } = useTopbar()
   const { items: products, loading, error } = useSelector((state) => state.products)
   const { items: categories } = useSelector((state) => state.categories)
   const { items: brands } = useSelector((state) => state.brands)
@@ -131,7 +133,7 @@ function Products() {
     return matchesFilter && matchesSearch
   })
 
-  const handleOpenModal = (product = null) => {
+  const handleOpenModal = useCallback((product = null) => {
     if (product) {
       setEditingProduct(product)
       setFormData({
@@ -160,9 +162,9 @@ function Products() {
       })
     }
     setShowModal(true)
-  }
+  }, [])
 
-  const handleCloseModal = () => {
+  const handleCloseModal = useCallback(() => {
     setShowModal(false)
     setEditingProduct(null)
     setFormData({
@@ -176,7 +178,28 @@ function Products() {
       description: '',
       initial_stock: '',
     })
-  }
+  }, [])
+
+  const topbarConfig = useMemo(
+    () => ({
+      eyebrow: 'Product Management',
+      title: 'Products',
+      actions: (
+        <button
+          type="button"
+          onClick={() => handleOpenModal()}
+          className="rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-slate-800"
+        >
+          Add Product
+        </button>
+      ),
+    }),
+    [handleOpenModal]
+  )
+
+  useEffect(() => {
+    setConfig(topbarConfig)
+  }, [setConfig, topbarConfig])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -225,22 +248,6 @@ function Products() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
-            Product Management
-          </p>
-          <h1 className="text-2xl font-semibold text-slate-900">Products</h1>
-        </div>
-        <button
-          type="button"
-          onClick={() => handleOpenModal()}
-          className="rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-slate-800"
-        >
-          Add Product
-        </button>
-      </header>
-
       <div className="grid gap-4 sm:grid-cols-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
           <p className="text-sm font-medium text-slate-500">Total Products</p>

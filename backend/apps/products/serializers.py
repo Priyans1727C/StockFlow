@@ -65,13 +65,16 @@ class ProductListSerializer(serializers.ModelSerializer):
     brand_name = serializers.CharField(source='brand.name', read_only=True, allow_null=True)
     unit_name = serializers.CharField(source='unit.name', read_only=True, allow_null=True)
     stock_quantity = serializers.SerializerMethodField()
+    reorder_level = serializers.SerializerMethodField()
+    status = serializers.SerializerMethodField()
     profit_margin = serializers.ReadOnlyField()
+    total_value = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
-        fields = ['id', 'name', 'sku', 'barcode', 'category_name', 'brand_name', 'unit_name', 
-                  'cost_price', 'selling_price', 'tax_percent', 'stock_quantity', 'profit_margin', 
-                  'is_active', 'created_at']
+        fields = ['id', 'name', 'sku', 'barcode', 'image', 'category_name', 'brand_name', 'unit_name', 
+                  'cost_price', 'selling_price', 'tax_percent', 'stock_quantity', 'reorder_level', 
+                  'status', 'profit_margin', 'total_value', 'is_active', 'created_at']
         read_only_fields = ['id', 'created_at']
 
     def get_stock_quantity(self, obj):
@@ -79,6 +82,32 @@ class ProductListSerializer(serializers.ModelSerializer):
             return obj.stock.quantity
         except Stock.DoesNotExist:
             return 0
+    
+    def get_reorder_level(self, obj):
+        try:
+            return obj.stock.reorder_level
+        except Stock.DoesNotExist:
+            return 0
+    
+    def get_status(self, obj):
+        try:
+            stock = obj.stock
+            if stock.quantity == 0:
+                return 'OutOfStock'
+            elif stock.quantity <= stock.minimum_level:
+                return 'LowStock'
+            else:
+                return 'InStock'
+        except Stock.DoesNotExist:
+            return 'OutOfStock'
+    
+    def get_total_value(self, obj):
+        """Calculate total value as selling_price * stock_quantity"""
+        try:
+            stock = obj.stock
+            return float(obj.selling_price * stock.quantity)
+        except Stock.DoesNotExist:
+            return 0.0
 
 
 class ProductDetailSerializer(serializers.ModelSerializer):
@@ -101,7 +130,9 @@ class ProductDetailSerializer(serializers.ModelSerializer):
     unit_id = serializers.PrimaryKeyRelatedField(
         queryset=Unit.objects.all(),
         write_only=True,
-        source='unit'
+        source='unit',
+        required=False,
+        allow_null=True
     )
     stock = StockSerializer(read_only=True)
     profit_margin = serializers.ReadOnlyField()
@@ -109,7 +140,7 @@ class ProductDetailSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Product
-        fields = ['id', 'name', 'sku', 'barcode', 'description', 'category', 'category_id', 
+        fields = ['id', 'name', 'sku', 'barcode', 'description', 'image', 'category', 'category_id', 
                   'brand', 'brand_id', 'unit', 'unit_id', 'cost_price', 'selling_price', 
                   'tax_percent', 'stock', 'profit_margin', 'selling_price_with_tax', 
                   'is_active', 'created_at', 'updated_at']
@@ -136,5 +167,34 @@ class ProductDetailSerializer(serializers.ModelSerializer):
 
 class ProductCreateUpdateSerializer(ProductDetailSerializer):
     """Serializer for create/update operations"""
+    initial_stock = serializers.IntegerField(
+        write_only=True,
+        required=False,
+        default=0,
+        min_value=0,
+        help_text="Initial stock quantity for new products"
+    )
+
     class Meta(ProductDetailSerializer.Meta):
-        fields = ProductDetailSerializer.Meta.fields
+        fields = ProductDetailSerializer.Meta.fields + ['initial_stock']
+
+    @transaction.atomic
+    def create(self, validated_data):
+        initial_stock = validated_data.pop('initial_stock', 0)
+        product = Product.objects.create(**validated_data)
+        # Create stock entry with initial quantity
+        Stock.objects.create(product=product, quantity=initial_stock)
+        return product
+
+    @transaction.atomic
+    def update(self, instance, validated_data):
+        initial_stock = validated_data.pop('initial_stock', None)
+        product = super().update(instance, validated_data)
+        
+        # Update stock quantity if provided
+        if initial_stock is not None:
+            stock = product.stock
+            stock.quantity = initial_stock
+            stock.save(update_fields=['quantity', 'updated_at'])
+        
+        return product

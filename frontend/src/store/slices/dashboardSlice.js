@@ -1,27 +1,25 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit'
-import axios from 'axios'
-
-const API_BASE_URL = 'http://localhost:8000/api/v1'
+import api from '../../services/api'
 
 const dashboardAPI = {
   getStats: async () => {
-    const response = await axios.get(`${API_BASE_URL}/dashboard/stats/`)
+    const response = await api.get('/dashboard/stats/')
     return response
   },
   getInventoryValue: async () => {
-    const response = await axios.get(`${API_BASE_URL}/dashboard/inventory-value/`)
+    const response = await api.get('/dashboard/inventory-value/')
     return response
   },
   getInventoryStatus: async () => {
-    const response = await axios.get(`${API_BASE_URL}/dashboard/inventory-status/`)
+    const response = await api.get('/dashboard/inventory-status/')
     return response
   },
   getRecentActivity: async () => {
-    const response = await axios.get(`${API_BASE_URL}/dashboard/recent-activity/`)
+    const response = await api.get('/dashboard/recent-activity/')
     return response
   },
   getLowStockAlerts: async () => {
-    const response = await axios.get(`${API_BASE_URL}/dashboard/low-stock-alerts/`)
+    const response = await api.get('/dashboard/low-stock-alerts/')
     return response
   },
 }

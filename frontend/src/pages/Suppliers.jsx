@@ -1,10 +1,12 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import SectionCard from '../components/SectionCard.jsx'
 import { fetchSuppliers, createSupplier, updateSupplier, deleteSupplier } from '../store/slices/suppliersSlice'
+import { useTopbar } from '../components/TopbarContext.jsx'
 
 function Suppliers() {
   const dispatch = useDispatch()
+  const { setConfig } = useTopbar()
   const { items: suppliers, loading } = useSelector((state) => state.suppliers)
 
   const [showModal, setShowModal] = useState(false)
@@ -25,7 +27,7 @@ function Suppliers() {
     dispatch(fetchSuppliers())
   }, [dispatch])
 
-  const handleOpenModal = (supplier = null) => {
+  const handleOpenModal = useCallback((supplier = null) => {
     if (supplier) {
       setEditingId(supplier.id)
       setFormData({
@@ -50,9 +52,9 @@ function Suppliers() {
       })
     }
     setShowModal(true)
-  }
+  }, [])
 
-  const handleCloseModal = () => {
+  const handleCloseModal = useCallback(() => {
     setShowModal(false)
     setEditingId(null)
     setFormData({
@@ -64,7 +66,7 @@ function Suppliers() {
       address: '',
       notes: '',
     })
-  }
+  }, [])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -108,24 +110,29 @@ function Suppliers() {
   const totalOrders = suppliers.reduce((sum, s) => sum + (s.total_orders || 0), 0)
   const totalSpent = suppliers.reduce((sum, s) => sum + (s.total_spent || 0), 0)
 
-  return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
-            Vendor Management
-          </p>
-          <h1 className="text-2xl font-semibold text-slate-900">Suppliers</h1>
-        </div>
+  const topbarConfig = useMemo(
+    () => ({
+      eyebrow: 'Vendor Management',
+      title: 'Suppliers',
+      actions: (
         <button
           type="button"
-          onClick={() => setShowModal(true)}
+          onClick={() => handleOpenModal()}
           className="rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-slate-800"
         >
           Add Supplier
         </button>
-      </header>
+      ),
+    }),
+    [handleOpenModal]
+  )
 
+  useEffect(() => {
+    setConfig(topbarConfig)
+  }, [setConfig, topbarConfig])
+
+  return (
+    <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
           <p className="text-sm font-medium text-slate-500">Total Suppliers</p>

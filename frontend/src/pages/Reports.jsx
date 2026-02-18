@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback, useMemo } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import SectionCard from '../components/SectionCard.jsx'
 import ChartCard from '../components/ChartCard.jsx'
+import { useTopbar } from '../components/TopbarContext.jsx'
 import {
   fetchDashboard,
   fetchRevenueTrend,
@@ -13,6 +14,7 @@ import {
 
 function Reports() {
   const dispatch = useDispatch()
+  const { setConfig } = useTopbar()
   const {
     dashboard,
     revenueTrend,
@@ -33,10 +35,13 @@ function Reports() {
     dispatch(fetchTopSuppliers({ timeframe: selectedTimeframe }))
   }, [dispatch, selectedTimeframe])
 
-  const handleTimeframeChange = (e) => {
-    setSelectedTimeframe(e.target.value)
-    dispatch(setTimeframe(e.target.value))
-  }
+  const handleTimeframeChange = useCallback(
+    (e) => {
+      setSelectedTimeframe(e.target.value)
+      dispatch(setTimeframe(e.target.value))
+    },
+    [dispatch]
+  )
 
   const formatCurrency = (value) => {
     return new Intl.NumberFormat('en-US', {
@@ -46,15 +51,11 @@ function Reports() {
     }).format(value || 0)
   }
 
-  return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
-            Analytics & Insights
-          </p>
-          <h1 className="text-2xl font-semibold text-slate-900">Reports</h1>
-        </div>
+  const topbarConfig = useMemo(
+    () => ({
+      eyebrow: 'Analytics & Insights',
+      title: 'Reports',
+      actions: (
         <div className="flex gap-3">
           <select
             value={selectedTimeframe}
@@ -74,8 +75,17 @@ function Reports() {
             {loading ? 'Loading...' : 'Generate Report'}
           </button>
         </div>
-      </header>
+      ),
+    }),
+    [handleTimeframeChange, loading, selectedTimeframe]
+  )
 
+  useEffect(() => {
+    setConfig(topbarConfig)
+  }, [setConfig, topbarConfig])
+
+  return (
+    <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
           <p className="text-sm font-medium text-slate-500">Revenue (MTD)</p>

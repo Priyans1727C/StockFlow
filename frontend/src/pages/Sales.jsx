@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import SectionCard from '../components/SectionCard.jsx'
 import { fetchSales, createSale, updateSale, deleteSale, fetchSalesStats } from '../store/slices/salesSlice'
 import { fetchProducts } from '../store/slices/productsSlice'
+import { useTopbar } from '../components/TopbarContext.jsx'
 
 const statusStyles = {
   PENDING: 'bg-blue-100 text-blue-700',
@@ -23,10 +24,15 @@ const paymentStyles = {
 
 function Sales() {
   const dispatch = useDispatch()
+  const { setConfig } = useTopbar()
   const { items: sales, stats, loading } = useSelector((state) => state.sales)
   const { items: products, loading: productsLoading } = useSelector((state) => state.products)
   
   const [showModal, setShowModal] = useState(false)
+  const [scanOpen, setScanOpen] = useState(false)
+  const [scanError, setScanError] = useState('')
+  const [scanStatus, setScanStatus] = useState('')
+  const [manualPayload, setManualPayload] = useState('')
   const [filter, setFilter] = useState('all')
   const [searchTerm, setSearchTerm] = useState('')
   const [editingSale, setEditingSale] = useState(null)
@@ -36,10 +42,15 @@ function Sales() {
     delivery_date: '',
     payment_terms: 'Net 30',
     payment_mode: 'CASH',
+    status: 'PAID',
     items: [],
     shipping_address: '',
     notes: '',
   })
+  const videoRef = useRef(null)
+  const streamRef = useRef(null)
+  const rafRef = useRef(null)
+  const scanActiveRef = useRef(false)
 
   useEffect(() => {
     dispatch(fetchSales())
@@ -54,7 +65,7 @@ function Sales() {
     }
   }, [showModal, products.length, dispatch])
 
-  const handleOpenModal = (sale = null) => {
+  const handleOpenModal = useCallback((sale = null) => {
     if (sale) {
       setEditingSale(sale)
       setFormData({
@@ -63,6 +74,7 @@ function Sales() {
         delivery_date: sale.delivery_date || '',
         payment_terms: sale.payment_terms || 'Net 30',
         payment_mode: sale.payment_mode || 'CASH',
+        status: sale.status || 'PAID',
         items: sale.items || [],
         shipping_address: sale.shipping_address || '',
         notes: sale.notes || '',
@@ -75,15 +87,16 @@ function Sales() {
         delivery_date: '',
         payment_terms: 'Net 30',
         payment_mode: 'CASH',
+        status: 'PAID',
         items: [],
         shipping_address: '',
         notes: '',
       })
     }
     setShowModal(true)
-  }
+  }, [])
 
-  const handleCloseModal = () => {
+  const handleCloseModal = useCallback(() => {
     setShowModal(false)
     setEditingSale(null)
     setFormData({
@@ -96,7 +109,182 @@ function Sales() {
       shipping_address: '',
       notes: '',
     })
-  }
+  }, [])
+
+  const applyReceiptPayload = useCallback(
+    (payload) => {
+      try {
+        const data = JSON.parse(payload)
+        if (!data || typeof data !== 'object') {
+          throw new Error('invalid_payload')
+        }
+
+        const items = Array.isArray(data.items)
+          ? data.items
+              .map((item) => ({
+                product_id: item.product_id || '',
+                quantity: Number(item.quantity) || 1,
+                unit_price: Number(item.unit_price || item.price) || 0,
+              }))
+              .filter((item) => item.product_id)
+          : []
+
+        if (items.length === 0) {
+          setScanError('QR code has no sale items.')
+          return false
+        }
+
+        setFormData((prev) => ({
+          ...prev,
+          customer_name: data.customer_name || '',
+          sale_date: data.sale_date || prev.sale_date,
+          delivery_date: data.delivery_date || prev.delivery_date,
+          payment_terms: data.payment_terms || prev.payment_terms,
+          payment_mode: data.payment_mode || prev.payment_mode,
+          shipping_address: data.shipping_address || prev.shipping_address,
+          notes: data.notes || prev.notes,
+          items,
+        }))
+        setEditingSale(null)
+        setShowModal(true)
+        setScanError('')
+        return true
+      } catch (err) {
+        setScanError('Invalid QR payload. Paste valid JSON from the receipt QR.')
+        return false
+      }
+    },
+    []
+  )
+
+  const startScanLoop = useCallback(
+    (detector) => {
+      if (!detector || !videoRef.current) return
+
+      const scanLoop = async () => {
+        if (!scanActiveRef.current || !videoRef.current) return
+
+        try {
+          const barcodes = await detector.detect(videoRef.current)
+          if (barcodes.length > 0) {
+            const rawValue = barcodes[0].rawValue || ''
+            if (applyReceiptPayload(rawValue)) {
+              setScanOpen(false)
+              return
+            }
+          }
+        } catch (err) {
+          setScanError('Unable to read QR code. Try again.')
+        }
+
+        rafRef.current = requestAnimationFrame(scanLoop)
+      }
+
+      rafRef.current = requestAnimationFrame(scanLoop)
+    },
+    [applyReceiptPayload]
+  )
+
+  const startCamera = useCallback(
+    async (detector) => {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setScanError('Camera API not available in this browser.')
+        return
+      }
+
+      if (streamRef.current) {
+        startScanLoop(detector)
+        return
+      }
+
+      setScanStatus('Starting camera...')
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'environment' },
+          audio: false,
+        })
+
+        streamRef.current = stream
+
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream
+          videoRef.current.setAttribute('playsinline', 'true')
+          await videoRef.current.play()
+        }
+
+        setScanStatus('Camera ready. Point at the receipt QR code.')
+        startScanLoop(detector)
+      } catch (err) {
+        setScanError('Camera permission denied or unavailable.')
+        setScanStatus('')
+      }
+    },
+    [startScanLoop]
+  )
+
+  useEffect(() => {
+    if (!scanOpen) return
+
+    setScanError('')
+    setScanStatus('')
+    scanActiveRef.current = true
+
+    const detector = 'BarcodeDetector' in window
+      ? new window.BarcodeDetector({ formats: ['qr_code'] })
+      : null
+
+    if (!detector) {
+      setScanError('QR scanning is not supported in this browser. Use paste instead.')
+    }
+
+    startCamera(detector)
+
+    return () => {
+      scanActiveRef.current = false
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current)
+      }
+      if (videoRef.current) {
+        videoRef.current.pause()
+        videoRef.current.srcObject = null
+      }
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track) => track.stop())
+        streamRef.current = null
+      }
+    }
+  }, [scanOpen, startCamera])
+
+  const topbarConfig = useMemo(
+    () => ({
+      eyebrow: 'Order Management',
+      title: 'Sales',
+      actions: (
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setScanOpen(true)}
+            className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-slate-300"
+          >
+            Scan Receipt
+          </button>
+          <button
+            type="button"
+            onClick={() => handleOpenModal()}
+            className="rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-slate-800"
+          >
+            Create Sales Order
+          </button>
+        </div>
+      ),
+    }),
+    [handleOpenModal]
+  )
+
+  useEffect(() => {
+    setConfig(topbarConfig)
+  }, [setConfig, topbarConfig])
 
   const handleAddItem = () => {
     setFormData({
@@ -153,6 +341,7 @@ function Sales() {
       delivery_date: formData.delivery_date,
       payment_terms: formData.payment_terms,
       payment_mode: formData.payment_mode,
+      status: formData.status,
       items: formData.items,
       shipping_address: formData.shipping_address,
       notes: formData.notes,
@@ -188,22 +377,6 @@ function Sales() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
-            Order Management
-          </p>
-          <h1 className="text-2xl font-semibold text-slate-900">Sales</h1>
-        </div>
-        <button
-          type="button"
-          onClick={() => handleOpenModal()}
-          className="rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-slate-800"
-        >
-          Create Sales Order
-        </button>
-      </header>
-
       <div className="grid gap-4 sm:grid-cols-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
           <p className="text-sm font-medium text-slate-500">This Month</p>
@@ -409,6 +582,20 @@ function Sales() {
                   <option value="BANK_TRANSFER">Bank Transfer</option>
                 </select>
               </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium text-slate-700">
+                  Status
+                </label>
+                <select
+                  value={formData.status}
+                  onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-400"
+                >
+                  <option value="PAID">Paid</option>
+                  <option value="PENDING">Pending</option>
+                  <option value="CANCELLED">Cancelled</option>
+                </select>
+              </div>
 
               <div>
                 <label className="mb-1 block text-sm font-medium text-slate-700">
@@ -522,6 +709,69 @@ function Sales() {
                 </div>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {scanOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="w-full max-w-2xl rounded-2xl border border-slate-200 bg-white p-6">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-xl font-semibold text-slate-900">Scan Receipt QR</h2>
+              <button
+                type="button"
+                onClick={() => setScanOpen(false)}
+                className="text-slate-400 hover:text-slate-900"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
+                <div className="aspect-video w-full overflow-hidden rounded-xl bg-slate-200">
+                  <video ref={videoRef} className="h-full w-full object-cover" muted />
+                </div>
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                  <span>{scanStatus || 'Allow camera access and point at the receipt QR code.'}</span>
+                  <button
+                    type="button"
+                    onClick={() => startCamera('BarcodeDetector' in window ? new window.BarcodeDetector({ formats: ['qr_code'] }) : null)}
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-700"
+                  >
+                    Start camera
+                  </button>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200 bg-white p-4">
+                <p className="text-sm font-medium text-slate-700">Or paste QR payload</p>
+                <textarea
+                  value={manualPayload}
+                  onChange={(e) => setManualPayload(e.target.value)}
+                  className="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-400"
+                  rows="4"
+                  placeholder='{"customer_name":"...","items":[{"product_id":1,"quantity":2,"unit_price":10}]}'
+                />
+                <div className="mt-3 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (applyReceiptPayload(manualPayload)) {
+                        setScanOpen(false)
+                      }
+                    }}
+                    className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+                  >
+                    Use Payload
+                  </button>
+                </div>
+              </div>
+
+              {scanError ? (
+                <p className="text-sm text-rose-600">{scanError}</p>
+              ) : null}
+            </div>
           </div>
         </div>
       )}

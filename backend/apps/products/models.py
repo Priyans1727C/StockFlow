@@ -48,6 +48,7 @@ class Product(models.Model):
     sku = models.CharField(max_length=50, unique=True, db_index=True)
     barcode = models.CharField(max_length=100, blank=True, null=True, db_index=True)
     description = models.TextField(blank=True)
+    image = models.ImageField(upload_to='products/', blank=True, null=True)
 
     category = models.ForeignKey(Category, on_delete=models.SET_NULL, null=True, related_name='products')
     brand = models.ForeignKey(Brand, on_delete=models.SET_NULL, null=True, blank=True, related_name='products')

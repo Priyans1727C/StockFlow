@@ -1,4 +1,4 @@
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 const navItems = [
   { label: 'Dashboard', path: '/' },
@@ -19,7 +19,16 @@ const quickActions = [
 ]
 
 function Sidebar() {
-  const location = useLocation()
+  const location = useLocation();
+  const navigate = useNavigate();
+  const isAuthenticated = Boolean(localStorage.getItem('access'));
+
+  const handleLogout = () => {
+    localStorage.removeItem('access');
+    localStorage.removeItem('refresh');
+    navigate('/auth');
+  };
+
   return (
     <aside className="hidden h-screen w-64 flex-col border-r border-slate-200 bg-white px-5 py-6 lg:flex">
       <div className="flex items-center gap-3">
@@ -51,6 +60,23 @@ function Sidebar() {
             </Link>
           ))}
         </div>
+        <div className="mt-6">
+          {isAuthenticated ? (
+            <button
+              onClick={handleLogout}
+              className="w-full rounded-xl px-3 py-2 text-sm font-semibold text-red-600 bg-slate-100 hover:bg-red-50 border border-transparent hover:border-red-200 transition"
+            >
+              Logout
+            </button>
+          ) : (
+            <button
+              onClick={() => navigate('/auth')}
+              className="w-full rounded-xl px-3 py-2 text-sm font-semibold text-blue-600 bg-slate-100 hover:bg-blue-50 border border-transparent hover:border-blue-200 transition"
+            >
+              Login
+            </button>
+          )}
+        </div>
       </nav>
 
       <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
@@ -70,7 +96,7 @@ function Sidebar() {
         </div>
       </div>
     </aside>
-  )
+  );
 }
 
 export default Sidebar

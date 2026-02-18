@@ -5,6 +5,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.filters import SearchFilter, OrderingFilter
 from django_filters.rest_framework import DjangoFilterBackend
 from django.db import transaction
+from django.db.models import ProtectedError
 from .models import Category, Brand, Unit, Product, Stock, StockHistory
 from .serializers import (
     CategorySerializer, BrandSerializer, UnitSerializer, 
@@ -29,6 +30,34 @@ class CategoryViewSet(viewsets.ModelViewSet):
     search_fields = ['name']
     ordering_fields = ['created_at', 'name']
     ordering = ['-created_at']
+
+    @action(detail=False, methods=['get'], throttle_scope="product_category")
+    def stats(self, request):
+        """Get category statistics for dashboard"""
+        from django.db.models import Sum, DecimalField, F
+        from django.db.models.functions import Cast
+        
+        categories = self.get_queryset().filter(is_active=True)
+        
+        # Total categories
+        total_categories = categories.count()
+        
+        # Total value: sum of (selling_price * stock_quantity) for all products in active categories
+        total_value = Product.objects.filter(
+            category__in=categories,
+            is_active=True
+        ).annotate(
+            product_value=Cast(F('selling_price') * F('stock__quantity'), DecimalField())
+        ).aggregate(total=Sum('product_value'))['total'] or 0
+        
+        # Average value per category
+        avg_value = float(total_value) / total_categories if total_categories > 0 else 0
+        
+        return Response({
+            'total_categories': total_categories,
+            'total_value': float(total_value),
+            'avg_value_per_category': avg_value,
+        })
 
 
 class BrandViewSet(viewsets.ModelViewSet):
@@ -96,6 +125,23 @@ class ProductViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         product = serializer.save()
         # Stock is created automatically via model's create method
+
+    def destroy(self, request, *args, **kwargs):
+        """
+        Delete a product with proper error handling for protected foreign keys.
+        Returns error if product is referenced in sales or purchases.
+        """
+        try:
+            return super().destroy(request, *args, **kwargs)
+        except ProtectedError as e:
+            return Response(
+                {
+                    "error": "Cannot delete product",
+                    "detail": "This product is referenced in sales/purchase records. Remove related records first or mark as inactive.",
+                    "related_objects": str(e)
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
     @action(detail=True, methods=['post'], permission_classes=[IsStaff], throttle_scope="stock_management")
     def adjust_stock(self, request, pk=None):
@@ -206,6 +252,41 @@ class ProductViewSet(viewsets.ModelViewSet):
 
         serializer = ProductListSerializer(products, many=True)
         return Response(serializer.data)
+
+    @action(detail=False, methods=['get'], throttle_scope="products")
+    def stats(self, request):
+        """Get product statistics for dashboard"""
+        from django.db.models import Sum, Q, DecimalField, F
+        from django.db.models.functions import Cast
+        
+        products = self.get_queryset()
+        
+        # Calculate stats
+        total_products = products.filter(is_active=True).count()
+        
+        # Total value: sum of (selling_price * stock_quantity)
+        total_value = products.filter(is_active=True).annotate(
+            product_value=Cast(F('selling_price') * F('stock__quantity'), DecimalField())
+        ).aggregate(total=Sum('product_value'))['total'] or 0
+        
+        # Low stock count
+        low_stock_count = products.filter(
+            Q(stock__quantity__lte=F('stock__minimum_level')) &
+            Q(is_active=True)
+        ).count()
+        
+        # Out of stock count
+        out_of_stock_count = products.filter(
+            Q(stock__quantity=0) &
+            Q(is_active=True)
+        ).count()
+        
+        return Response({
+            'total_products': total_products,
+            'total_value': float(total_value),
+            'low_stock': low_stock_count,
+            'out_of_stock': out_of_stock_count,
+        })
 
 
 class StockViewSet(viewsets.ReadOnlyModelViewSet):

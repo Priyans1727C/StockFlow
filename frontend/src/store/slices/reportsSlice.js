@@ -1,44 +1,42 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit'
-import axios from 'axios'
-
-const API_BASE_URL = 'http://localhost:8000/api/v1'
+import api from '../../services/api'
 
 // Create API instances for each report type
 const reportsAPI = {
   getDashboard: async (params = {}) => {
-    const response = await axios.get(`${API_BASE_URL}/reports/dashboard/`, { params })
+    const response = await api.get('/reports/dashboard/', { params })
     return response
   },
   getRevenueTrend: async (params = {}) => {
-    const response = await axios.get(`${API_BASE_URL}/reports/revenue-trend/`, { params })
+    const response = await api.get('/reports/revenue-trend/', { params })
     return response
   },
   getPurchaseTrend: async (params = {}) => {
-    const response = await axios.get(`${API_BASE_URL}/reports/purchase-trend/`, { params })
+    const response = await api.get('/reports/purchase-trend/', { params })
     return response
   },
   getTopProducts: async (params = {}) => {
-    const response = await axios.get(`${API_BASE_URL}/reports/top-products/`, { params })
+    const response = await api.get('/reports/top-products/', { params })
     return response
   },
   getTopSuppliers: async (params = {}) => {
-    const response = await axios.get(`${API_BASE_URL}/reports/top-suppliers/`, { params })
+    const response = await api.get('/reports/top-suppliers/', { params })
     return response
   },
   getInventoryValuation: async (params = {}) => {
-    const response = await axios.get(`${API_BASE_URL}/reports/inventory-valuation/`, { params })
+    const response = await api.get('/reports/inventory-valuation/', { params })
     return response
   },
   getLowStockAlert: async (params = {}) => {
-    const response = await axios.get(`${API_BASE_URL}/reports/low-stock-alert/`, { params })
+    const response = await api.get('/reports/low-stock-alert/', { params })
     return response
   },
   getSalesPerformance: async (params = {}) => {
-    const response = await axios.get(`${API_BASE_URL}/reports/sales-performance/`, { params })
+    const response = await api.get('/reports/sales-performance/', { params })
     return response
   },
   getPurchaseHistory: async (params = {}) => {
-    const response = await axios.get(`${API_BASE_URL}/reports/purchase-history/`, { params })
+    const response = await api.get('/reports/purchase-history/', { params })
     return response
   },
 }

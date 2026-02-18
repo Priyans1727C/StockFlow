@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import SectionCard from '../components/SectionCard.jsx'
+import { useTopbar } from '../components/TopbarContext.jsx'
 import {
   fetchCategories,
   createCategory,
@@ -11,6 +12,7 @@ import { fetchCategoryStats } from '../store/slices/categoryStatsSlice'
 
 function Categories() {
   const dispatch = useDispatch()
+  const { setConfig } = useTopbar()
   const { items: categories, loading, error } = useSelector((state) => state.categories)
   const { stats: categoryStats } = useSelector((state) => state.categoryStats)
   
@@ -38,7 +40,7 @@ function Categories() {
     avgPerCategory: `$${(categoryStats.avg_value_per_category || 0).toFixed(2)}`,
   }
 
-  const handleOpenModal = (category) => {
+  const handleOpenModal = useCallback((category = null) => {
     if (category) {
       setEditingCategory(category)
       setFormData({
@@ -53,16 +55,16 @@ function Categories() {
       })
     }
     setShowModal(true)
-  }
+  }, [])
 
-  const handleCloseModal = () => {
+  const handleCloseModal = useCallback(() => {
     setShowModal(false)
     setEditingCategory(null)
     setFormData({
       name: '',
       description: '',
     })
-  }
+  }, [])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -97,15 +99,11 @@ function Categories() {
     setFormData((prev) => ({ ...prev, [name]: value }))
   }
 
-  return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
-            Catalog Organization
-          </p>
-          <h1 className="text-2xl font-semibold text-slate-900">Categories</h1>
-        </div>
+  const topbarConfig = useMemo(
+    () => ({
+      eyebrow: 'Catalog Organization',
+      title: 'Categories',
+      actions: (
         <button
           type="button"
           onClick={() => handleOpenModal()}
@@ -113,8 +111,17 @@ function Categories() {
         >
           Add Category
         </button>
-      </header>
+      ),
+    }),
+    [handleOpenModal]
+  )
 
+  useEffect(() => {
+    setConfig(topbarConfig)
+  }, [setConfig, topbarConfig])
+
+  return (
+    <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
           <p className="text-sm font-medium text-slate-500">Total Categories</p>

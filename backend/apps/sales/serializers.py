@@ -1,6 +1,7 @@
 from rest_framework import serializers
 from django.db import transaction
 from django.contrib.auth import get_user_model
+from decimal import Decimal
 from .models import Sale, SaleItem, Payment
 from apps.products.models import Product
 from apps.products.serializers import ProductListSerializer
@@ -49,8 +50,10 @@ class SaleListSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Sale
-        fields = ['id', 'invoice_no', 'user_email', 'subtotal', 'tax_amount', 'discount', 
-                  'total_amount', 'payment_mode', 'status', 'items_count', 'created_at']
+        fields = ['id', 'invoice_no', 'so_number', 'customer_name', 'user_email', 
+                  'subtotal', 'tax_amount', 'discount', 'total_amount', 'payment_mode', 
+                  'status', 'payment_status', 'items_count', 'sale_date', 'delivery_date', 
+                  'payment_terms', 'created_at']
         read_only_fields = ['id', 'invoice_no', 'created_at']
 
     def get_items_count(self, obj):
@@ -74,10 +77,16 @@ class SaleDetailSerializer(serializers.ModelSerializer):
 
 class SaleCreateSerializer(serializers.Serializer):
     """Serializer for creating sales with items"""
+    customer_name = serializers.CharField(max_length=200, required=True)
+    sale_date = serializers.DateField(required=True)
+    delivery_date = serializers.DateField(required=False, allow_null=True)
+    payment_terms = serializers.CharField(max_length=50, required=False)
+    payment_mode = serializers.ChoiceField(choices=Sale.PAYMENT_CHOICES, required=True)
+    status = serializers.ChoiceField(choices=Sale.STATUS_CHOICES, required=False, default='PENDING')
+    shipping_address = serializers.CharField(required=False, allow_blank=True)
+    notes = serializers.CharField(required=False, allow_blank=True)
     items = SaleItemSerializer(many=True)
     discount = serializers.DecimalField(max_digits=10, decimal_places=2, required=False, default=0)
-    payment_mode = serializers.ChoiceField(choices=Sale.PAYMENT_CHOICES)
-    transaction_id = serializers.CharField(max_length=100, required=False, allow_blank=True)
 
     def validate_items(self, value):
         if not value:
@@ -90,33 +99,52 @@ class SaleCreateSerializer(serializers.Serializer):
         return value
 
     @transaction.atomic
-    def create(self, validated_data, user):
+    def create(self, validated_data):
         """Create sale with items and payment"""
         items_data = validated_data.pop('items')
+        user = self.context['request'].user
         discount = validated_data.pop('discount', 0)
+
+        # Extract fields
+        customer_name = validated_data.pop('customer_name')
+        sale_date = validated_data.pop('sale_date')
+        delivery_date = validated_data.pop('delivery_date', None)
+        payment_terms = validated_data.pop('payment_terms', 'Net 30')
         payment_mode = validated_data.pop('payment_mode')
-        transaction_id = validated_data.pop('transaction_id', '')
+        status = validated_data.pop('status', 'PENDING')
+        shipping_address = validated_data.pop('shipping_address', '')
+        notes = validated_data.pop('notes', '')
 
         # Calculate totals
-        subtotal = sum(item['quantity'] * item['unit_price'] for item in items_data)
-        
-        # Calculate tax (assuming each item might have tax - using product tax)
-        tax_amount = 0
+        subtotal = Decimal('0')
+        tax_amount = Decimal('0')
+
         for item in items_data:
             product = item['product']
-            tax_amount += (item['quantity'] * item['unit_price'] * product.tax_percent / 100)
+            item_total = Decimal(str(item['quantity'])) * Decimal(str(item['unit_price']))
+            subtotal += item_total
 
-        total_amount = subtotal + tax_amount - discount
+            # Calculate tax for this item
+            tax_percent = Decimal(str(product.tax_percent)) if product.tax_percent else Decimal('0')
+            tax_amount += (item_total * tax_percent / Decimal('100'))
+
+        total_amount = subtotal + tax_amount - Decimal(str(discount))
 
         # Create sale
         sale = Sale.objects.create(
             user=user,
+            customer_name=customer_name,
+            sale_date=sale_date,
+            delivery_date=delivery_date,
+            payment_terms=payment_terms,
+            shipping_address=shipping_address,
+            notes=notes,
             subtotal=subtotal,
             tax_amount=tax_amount,
             discount=discount,
             total_amount=total_amount,
             payment_mode=payment_mode,
-            status='PAID'
+            status=status
         )
 
         # Create sale items
@@ -131,8 +159,7 @@ class SaleCreateSerializer(serializers.Serializer):
             sale=sale,
             method=payment_mode,
             amount=total_amount,
-            transaction_id=transaction_id,
-            status='SUCCESS'
+            status='PENDING'
         )
 
         # Update stock - reduce inventory
