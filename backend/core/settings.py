@@ -177,7 +177,7 @@ REST_FRAMEWORK = {
     'DEFAULT_THROTTLE_RATES': {
         "anon": "100/min",
         "burst":"200/min",
-        "sustained":"500/day",
+        "sustained":"5000/day",
         "change_password":"10/hour",
         # "register":"6/hour",
         "register":"10/min",
